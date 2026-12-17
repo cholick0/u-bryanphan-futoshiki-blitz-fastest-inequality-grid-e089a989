@@ -179,7 +179,11 @@ def solve_puzzle(n, givens, ineqs):
     for i, g in enumerate(givens):
         if g:
             dom[i] &= 1 << (g - 1)
-    sol = search(dom, list(range(nn)), [bytearray([1]) * (2 * n), list(range(2 * n))])
+    # Only trimmed cells can move a neighbour: a full domain's bounds
+    # (above 1, below n) are already baked into the chain trimming, and
+    # it is not a singleton, so queueing it would be a no-op pass.
+    queue = [i for i in range(nn) if dom[i] != full]
+    sol = search(dom, queue, [bytearray([1]) * (2 * n), list(range(2 * n))])
     return [m.bit_length() for m in sol]
 
 
