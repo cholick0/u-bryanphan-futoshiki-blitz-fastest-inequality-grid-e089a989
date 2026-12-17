@@ -142,9 +142,18 @@ def solve_puzzle(n, givens, ineqs):
             return dom
         m = dom[best]
         u = units_of[best]
+        # Try values in the direction the inequalities lean: a cell that
+        # must sit below several others is likelier small, one that must
+        # sit above several others likelier large, so the first branch
+        # is the one propagation is least likely to refute.
+        bits = []
         while m:
             b = m & -m
             m ^= b
+            bits.append(b)
+        if len(lt[best]) > len(gt[best]):
+            bits.reverse()
+        for b in bits:
             child = dom[:]
             child[best] = b
             flags = bytearray(2 * n)
