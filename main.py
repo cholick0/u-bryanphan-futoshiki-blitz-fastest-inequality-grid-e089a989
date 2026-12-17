@@ -154,10 +154,31 @@ def solve_puzzle(n, givens, ineqs):
                 return got
         return None
 
-    dom = [full] * nn
+    # Inequality-chain bounds: a cell sitting above a chain of L smaller
+    # cells cannot take a value <= L, and one below a chain of U larger
+    # cells cannot take a value > n - U. Relax both depths to a fixpoint
+    # (chains are short, so a few passes settle them) and trim the
+    # starting domains before search ever branches.
+    below = [0] * nn
+    above = [0] * nn
+    for _ in range(nn):
+        moved = False
+        for i in range(nn):
+            for a in lt[i]:
+                if below[a] + 1 > below[i]:
+                    below[i] = below[a] + 1
+                    moved = True
+            for b in gt[i]:
+                if above[b] + 1 > above[i]:
+                    above[i] = above[b] + 1
+                    moved = True
+        if not moved:
+            break
+    dom = [full & ~((1 << below[i]) - 1) & ((1 << (n - above[i])) - 1)
+           for i in range(nn)]
     for i, g in enumerate(givens):
         if g:
-            dom[i] = 1 << (g - 1)
+            dom[i] &= 1 << (g - 1)
     sol = search(dom, list(range(nn)), [bytearray([1]) * (2 * n), list(range(2 * n))])
     return [m.bit_length() for m in sol]
 
